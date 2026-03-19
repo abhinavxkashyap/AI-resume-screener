@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Resume Screener — Nutrabay Assessment</title>
+  <style>
+    :root {
+      --bg: #f9f9f7;
+      --surface: #ffffff;
+      --surface2: #f3f3f0;
+      --border: #e5e5e0;
+      --border2: #d0d0c8;
+      --text: #1a1a18;
+      --text2: #5a5a54;
+      --text3: #9a9a92;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* TOP NAV */
+    .nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-logo {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff;
+    }
+    .nav-title { font-size: 15px; font-weight: 600; }
+    .nav-badge {
+      font-size: 11px; background: var(--blue-bg); color: var(--blue);
+      padding: 2px 8px; border-radius: 20px; font-weight: 500;
+    }
+    .nav-right { font-size: 12px; color: var(--text3); }
+
+    /* LAYOUT */
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+
+    /* PANELS */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .panel-sub { font-size: 12px; color: var(--text3); }
+    .panel-body { padding: 16px; }
+
+    /* FORM ELEMENTS */
+    label { font-size: 12px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 5px; }
+    textarea, input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      background: var(--surface2);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+      resize: vertical;
+    }
+    textarea:focus, input:focus { border-color: #93c5fd; background: #fff; }
+    textarea::placeholder, input::placeholder { color: var(--text3); }
+
+    /* RESUME CARDS */
+    .resume-list { display: flex; flex-direction: column; gap: 8px; }
+    .resume-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .resume-card-head {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .resume-card-head input {
+      border: none; background: transparent; padding: 0;
+      font-size: 13px; font-weight: 600; width: 70%;
+    }
+    .resume-card-head input:focus { background: transparent; }
+    .btn-remove {
+      font-size: 11px; color: var(--red); background: none; border: none;
+      cursor: pointer; padding: 2px 6px; border-radius: 4px;
+    }
+    .btn-remove:hover { background: var(--red-bg); }
+    .resume-card textarea { border: none; border-radius: 0; min-height: 70px; }
+
+    /* BUTTONS */
+    .btn-add {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 500;
+      color: var(--blue); background: var(--blue-bg);
+      border: none; border-radius: var(--radius-sm);
+      padding: 5px 10px; cursor: pointer; margin-top: 10px;
+    }
+    .btn-add:hover { opacity: 0.85; }
+    .btn-run {
+      width: 100%; padding: 12px;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      color: #fff; border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; margin-top: 12px;
+      transition: opacity 0.15s;
+      letter-spacing: 0.01em;
+    }
+    .btn-run:hover { opacity: 0.9; }
+    .btn-run:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* RESULTS SIDE */
+    .results-wrap { display: flex; flex-direction: column; gap: 12px; }
+
+    /* SUMMARY STATS */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .stat-num { font-size: 22px; font-weight: 700; line-height: 1; }
+    .stat-lbl { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+    /* RANKING TABLE */
+    .rank-table {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .rank-table-head {
+      display: grid;
+      grid-template-columns: 36px 1fr 70px 110px 100px;
+      gap: 8px;
+      padding: 9px 14px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px; font-weight: 600;
+      color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .rank-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 70px 110px 100px;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-row:hover { background: var(--surface2); }
+    .rank-num {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .rn1 { background: #fef9c3; color: #854d0e; }
+    .rn2 { background: #f1f5f9; color: #475569; }
+    .rn3 { background: #fef3c7; color: #92400e; }
+    .rnx { background: var(--surface2); color: var(--text3); }
+    .cand-name { font-size: 13px; font-weight: 600; }
+    .cand-sum { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .score-pill {
+      font-size: 15px; font-weight: 700;
+    }
+    .score-bar-wrap { height: 5px; background: var(--border); border-radius: 3px; margin-top: 4px; }
+    .score-bar-fill { height: 5px; border-radius: 3px; }
+    .rec-badge {
+      font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 20px; white-space: nowrap;
+    }
+
+    /* DETAIL CARDS */
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: none;
+    }
+    .detail-card.active { display: block; }
+    .detail-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 14px; gap: 10px;
+    }
+    .detail-name { font-size: 17px; font-weight: 700; }
+    .detail-sum { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .big-score { font-size: 36px; font-weight: 800; line-height: 1; }
+    .score-sub { font-size: 12px; color: var(--text3); }
+
+    .dims { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+    .dim-box {
+      background: var(--surface2); border-radius: var(--radius-sm);
+      padding: 10px; text-align: center;
+    }
+    .dim-val { font-size: 20px; font-weight: 700; }
+    .dim-lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    .two-col-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .detail-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; }
+    .detail-box-title { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+    .strength-title { color: var(--green); }
+    .gap-title { color: var(--red); }
+    .detail-item {
+      font-size: 12px; color: var(--text2); padding: 4px 0;
+      border-bottom: 1px solid var(--border); display: flex; gap: 6px;
+    }
+    .detail-item:last-child { border-bottom: none; }
+    .detail-dot { flex-shrink: 0; margin-top: 2px; font-size: 12px; }
+
+    /* LOADER */
+    .loader {
+      text-align: center; padding: 3rem 1rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: #1d4ed8;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 14px; color: var(--text2); }
+    .loader-step { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+    /* EMPTY STATE */
+    .empty {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 3rem 2rem; text-align: center;
+      color: var(--text3); font-size: 13px;
+    }
+    .empty-icon { font-size: 32px; margin-bottom: 10px; }
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+
+    /* ERROR */
+    .error-box {
+      background: var(--red-bg); border: 1px solid #fca5a5;
+      border-radius: var(--radius); padding: 14px 16px;
+      font-size: 13px; color: var(--red);
+    }
+
+    /* HOW IT WORKS */
+    .how-steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 20px; }
+    .how-step {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+    }
+    .how-num {
+      width: 24px; height: 24px;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      border-radius: 50%; color: #fff;
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 8px;
+    }
+    .how-title { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+    .how-desc { font-size: 11px; color: var(--text3); }
+
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(2,1fr); }
+      .rank-table-head, .rank-row { grid-template-columns: 28px 1fr 60px 90px; }
+      .rank-table-head span:last-child, .rank-row .rec-cell { display: none; }
+      .how-steps { grid-template-columns: repeat(2,1fr); }
+      .dims { grid-template-columns: repeat(3,1fr); }
+      .two-col-detail { grid-template-columns: 1fr; }
+      .container { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-left">
+    <div class="nav-logo">NB</div>
+    <span class="nav-title">AI Resume Screener</span>
+    <span class="nav-badge">Nutrabay Assessment · Problem 1</span>
+  </div>
+  <div class="nav-right">Built by Abhinav Kumar &nbsp;·&nbsp; Claude AI Powered</div>
+</nav>
+
+<div class="container">
+
+  <!-- HOW IT WORKS -->
+  <div class="how-steps">
+    <div class="how-step">
+      <div class="how-num">1</div>
+      <div class="how-title">Paste Job Description</div>
+      <div class="how-desc">Enter the full JD including skills, experience, and role expectations</div>
+    </div>
+    <div class="how-step">
+      <div class="how-num">2</div>
+      <div class="how-title">Add Candidate Resumes</div>
+      <div class="how-desc">Add 5–10 candidate resume texts with their names</div>
+    </div>
+    <div class="how-step">
+      <div class="how-num">3</div>
+      <div class="how-title">AI Screens &amp; Ranks</div>
+      <div class="how-desc">Claude AI scores each candidate across multiple dimensions</div>
+    </div>
+    <div class="how-step">
+      <div class="how-num">4</div>
+      <div class="how-title">Get Structured Output</div>
+      <div class="how-desc">Ranked results with score, strengths, gaps, and recommendation</div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- LEFT: INPUT PANEL -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Job Description</span>
+          <span class="panel-sub">Required</span>
+        </div>
+        <div class="panel-body">
+          <label>Paste or type the full job description</label>
+          <textarea id="jd" rows="8" placeholder="E.g.: We are hiring a Growth Marketing Manager with 3+ years of experience in performance marketing (Meta, Google Ads), strong analytical skills, D2C brand experience preferred..."></textarea>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Candidate Resumes</span>
+          <span class="panel-sub" id="candCount">0 added</span>
+        </div>
+        <div class="panel-body">
+          <div class="resume-list" id="resumeList"></div>
+          <button class="btn-add" onclick="addResume()">+ Add Candidate</button>
+        </div>
+      </div>
+
+      <button class="btn-run" id="runBtn" onclick="runScreening()">
+        ✦ Screen All Candidates with AI
+      </button>
+
+      <div style="font-size:11px;color:var(--text3);text-align:center;padding:4px 0">
+        Powered by Claude Sonnet (Anthropic) · Results in ~10–20 seconds
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS PANEL -->
+    <div class="results-wrap" id="resultsWrap">
+      <div class="empty">
+        <div class="empty-icon">⚡</div>
+        <div class="empty-title">Ready to screen candidates</div>
+        Add a job description and resumes, then click "Screen All Candidates" to get AI-ranked results
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let resumeCount = 0;
+
+  const DEFAULT_JD = `Role: Growth Marketing Manager
+Company: Nutrabay (India's leading nutrition e-commerce brand)
+Experience: 3+ years in digital marketing
+
+Requirements:
+- Strong expertise in performance marketing: Meta Ads, Google Ads, YouTube Ads
+- Proven track record of ROAS optimization and CAC reduction
+- Experience with SEO/SEM strategy and execution
+- Data-driven mindset — comfortable with Excel, Google Sheets, GA4
+- Knowledge of marketing funnels, A/B testing, and attribution models
+- Excellent written and verbal communication
+- Prior experience in D2C, health, or nutrition brands is a strong plus
+
+Responsibilities:
+- Plan and manage paid campaigns across Meta and Google with ₹50L+/month budget
+- Analyze funnel data weekly and present insights to leadership
+- Work cross-functionally with content, design, and tech teams
+- Drive user acquisition and retention KPIs`;
+
+  const SAMPLE_CANDIDATES = [
+    {
+      name: "Priya Sharma",
+      text: `5 years in digital marketing. Currently Head of Performance at HealthKart. Managed ₹2Cr/month budgets across Meta and Google Ads, consistently achieving 4.2x ROAS. Deep expertise in Meta Ads Manager including CBO, ASC, and retargeting funnels. Google Ads certified. Proficient in GA4, Looker Studio, and Excel dashboards. MBA from NMIMS Mumbai. Led 3-member team. Experience at both HealthKart and Oziva — both D2C nutrition brands. Weekly reporting to CMO. Minor gap: SEM/SEO is limited — primarily a paid media specialist. Excellent communicator per 360 reviews.`
+    },
+    {
+      name: "Rahul Verma",
+      text: `2 years as Social Media Executive at a fashion startup. Handles organic Instagram, YouTube Shorts, and LinkedIn content. Basic understanding of Meta Ads — has run some boosted posts. No hands-on Google Ads experience. B.Com graduate from Delhi University. No analytics certifications. Limited exposure to D2C or health brands. Excel skills at beginner level — mostly uses Google Sheets for basic tracking. No experience with GA4 or attribution tools. Good creative sense and writing skills. Reports to marketing head.`
+    },
+    {
+      name: "Ananya Singh",
+      text: `4 years in e-commerce growth at Mamaearth (D2C beauty/health brand). Expert in SEO — managed top-5 rankings for 60+ high-volume keywords. Google Ads certified professional (Search + Shopping). Reduced blended CAC by 32% YoY through funnel optimization. Built Excel-based reporting dashboards for CMO. MBA from IIM Indore. Proficient in GA4, Google Search Console. Comfortable with A/B testing and CRO. Moderate gap: Meta Ads experience is limited — primarily a Google + SEO specialist. No YouTube Ads experience. Strong analytical profile.`
+    },
+    {
+      name: "Karan Mehta",
+      text: `3 years at Swiggy in performance marketing team. Ran Meta and Google campaigns simultaneously — ₹80L/month budgets. ROAS averaged 3.8x. Uses Python for marketing data analysis (pandas, matplotlib). Google Analytics certified. Built attribution dashboards. Comfortable with A/B testing frameworks. Strong communicator — presented weekly to VP Marketing. No direct D2C/nutrition brand experience but strong platform fundamentals. SEO knowledge is moderate — not hands-on. Open to relocating. B.Tech + PG diploma in marketing analytics.`
+    },
+    {
+      name: "Sneha Patel",
+      text: `1.5 years as Digital Marketing Executive at a local pharmacy chain. Manages their Facebook page and runs occasional Facebook Ads with ₹50K/month budget. Some SEO blog writing experience. No Google Ads experience. Graduate from Pune University. Uses Canva for creatives. Basic Excel. No GA4 or analytics tool exposure. No D2C experience. Mostly execution-level role with no ownership of strategy or budget. Interested in nutrition and health sector. Good attitude and eagerness to learn mentioned in self-assessment.`
+    },
+    {
+      name: "Vikram Nair",
+      text: `6 years in growth marketing. Currently Growth Lead at MuscleBlaze (nutrition D2C brand). Deep experience in both Meta and Google Ads — ₹3Cr+/month combined budget. 5.1x avg ROAS. Built in-house attribution model using GA4 + BigQuery. SEO strategy led to 2x organic traffic growth. Leads a 5-member team. Proficient in Python, Excel, Looker Studio. MBA from SP Jain. Has done YouTube Ads, Influencer marketing integrations. Presented quarterly to board. Direct competitor brand experience at MuscleBlaze and GNC India.`
+    },
+  ];
+
+  function updateCandCount() {
+    const count = document.querySelectorAll('.resume-card').length;
+    document.getElementById('candCount').textContent = `${count} added`;
+  }
+
+  function addResume(name='', text='') {
+    resumeCount++;
+    const id = resumeCount;
+    const list = document.getElementById('resumeList');
+    const div = document.createElement('div');
+    div.className = 'resume-card';
+    div.id = `card-${id}`;
+    div.innerHTML = `
+      <div class="resume-card-head">
+        <input type="text" id="name-${id}" value="${name || 'Candidate ' + id}" placeholder="Full name"/>
+        <button class="btn-remove" onclick="removeResume(${id})">✕ Remove</button>
+      </div>
+      <textarea id="res-${id}" rows="4" placeholder="Paste resume text — skills, years of experience, tools, achievements, education...">${text}</textarea>
+    `;
+    list.appendChild(div);
+    updateCandCount();
+  }
+
+  function removeResume(id) {
+    const el = document.getElementById(`card-${id}`);
+    if (el) { el.remove(); updateCandCount(); }
+  }
+
+  function colorClass(score) {
+    if (score >= 75) return { text: '#16a34a', bar: '#16a34a', bg: '#dcfce7' };
+    if (score >= 50) return { text: '#b45309', bar: '#f59e0b', bg: '#fef3c7' };
+    return { text: '#dc2626', bar: '#ef4444', bg: '#fee2e2' };
+  }
+
+  function recStyle(rec) {
+    if (rec === 'Strong Fit') return `background:#dcfce7;color:#15803d`;
+    if (rec === 'Moderate Fit') return `background:#fef3c7;color:#b45309`;
+    return `background:#fee2e2;color:#b91c1c`;
+  }
+
+  function rankClass(i) {
+    return i === 0 ? 'rn1' : i === 1 ? 'rn2' : i === 2 ? 'rn3' : 'rnx';
+  }
+
+  async function callClaude(prompt) {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 800,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || `API error ${response.status}`);
+    return data.content?.map(b => b.text || '').join('') || '';
+  }
+
+  function parseJSON(raw) {
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Could not parse AI response as JSON');
+    return JSON.parse(match[0]);
+  }
+
+  async function screenOne(jd, candidate) {
+    const prompt = `You are a senior HR recruiter. Score this ONE candidate against the job description.
+
+JOB DESCRIPTION:
+${jd}
+
+CANDIDATE: ${candidate.name}
+${candidate.text}
+
+Return ONLY a JSON object (no markdown, no explanation):
+{
+  "name": "${candidate.name}",
+  "score": <integer 0-100>,
+  "skills_score": <integer 0-100>,
+  "experience_score": <integer 0-100>,
+  "culture_fit_score": <integer 0-100>,
+  "strengths": ["strength tied to JD", "strength 2", "strength 3"],
+  "gaps": ["gap tied to JD", "gap 2", "gap 3"],
+  "recommendation": "Strong Fit" or "Moderate Fit" or "Not Fit",
+  "summary": "one sentence recruiter assessment"
+}
+
+Scoring: 75-100 = Strong Fit, 45-74 = Moderate Fit, 0-44 = Not Fit. Be specific, not generic.`;
+
+    const raw = await callClaude(prompt);
+    return parseJSON(raw);
+  }
+
+  async function runScreening() {
+    const jd = document.getElementById('jd').value.trim();
+    if (!jd) { alert('Please enter a Job Description.'); return; }
+
+    const candidates = [];
+    document.querySelectorAll('.resume-card').forEach(card => {
+      const id = card.id.split('-')[1];
+      const name = (document.getElementById(`name-${id}`)?.value || '').trim();
+      const text = (document.getElementById(`res-${id}`)?.value || '').trim();
+      if (text) candidates.push({ name: name || `Candidate ${id}`, text });
+    });
+
+    if (candidates.length === 0) { alert('Add at least one candidate resume.'); return; }
+
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+
+    const wrap = document.getElementById('resultsWrap');
+    const results = [];
+    const errors = [];
+
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      wrap.innerHTML = `
+        <div class="loader">
+          <div class="spinner"></div>
+          <div class="loader-text">Screening candidate ${i + 1} of ${candidates.length}...</div>
+          <div class="loader-step"><strong>${c.name}</strong> — analyzing resume...</div>
+          <div style="margin-top:14px;background:#e5e5e0;border-radius:4px;height:5px;width:240px;margin-left:auto;margin-right:auto">
+            <div style="height:5px;border-radius:4px;background:#1d4ed8;width:${Math.round(((i)/candidates.length)*100)}%;transition:width 0.3s"></div>
+          </div>
+          <div style="font-size:11px;color:#9a9a92;margin-top:6px">${results.length} done · ${candidates.length - i} remaining</div>
+          ${results.length > 0 ? `<div style="font-size:12px;color:#16a34a;margin-top:8px">✓ ${results.map(r=>r.name).join(', ')}</div>` : ''}
+        </div>`;
+
+      try {
+        const result = await screenOne(jd, c);
+        result.name = c.name; // ensure name is preserved
+        results.push(result);
+      } catch (err) {
+        errors.push({ name: c.name, error: err.message });
+      }
+    }
+
+    btn.disabled = false;
+    btn.textContent = '✦ Screen All Candidates with AI';
+
+    if (results.length === 0) {
+      wrap.innerHTML = `<div class="error-box">
+        <strong>All candidates failed to screen.</strong><br/>
+        ${errors.map(e => `<div style="margin-top:4px;font-size:12px">${e.name}: ${e.error}</div>`).join('')}
+        <div style="margin-top:8px;font-size:12px">Make sure you are running this from a hosted URL (GitHub Pages, Replit, etc.) not a local file.</div>
+      </div>`;
+      return;
+    }
+
+    results.sort((a, b) => b.score - a.score);
+
+    if (errors.length > 0) {
+      wrap.innerHTML = `<div class="error-box" style="margin-bottom:10px;font-size:12px">
+        <strong>Note:</strong> ${errors.length} candidate(s) could not be screened: ${errors.map(e=>e.name).join(', ')}
+      </div>` + buildResultsHTML(results);
+    } else {
+      wrap.innerHTML = buildResultsHTML(results);
+    }
+  }
+
+  function buildResultsHTML(results) {
+    const total = results.length;
+    const strong = results.filter(r => r.recommendation === 'Strong Fit').length;
+    const moderate = results.filter(r => r.recommendation === 'Moderate Fit').length;
+    const notFit = results.filter(r => r.recommendation === 'Not Fit').length;
+    const avg = Math.round(results.reduce((s, r) => s + r.score, 0) / total);
+
+    let html = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-lbl">Screened</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#16a34a">${strong}</div><div class="stat-lbl">Strong Fit</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#b45309">${moderate}</div><div class="stat-lbl">Moderate Fit</div></div>
+      <div class="stat-card"><div class="stat-num">${avg}</div><div class="stat-lbl">Avg Score</div></div>
+    </div>
+
+    <div class="rank-table">
+      <div class="rank-table-head">
+        <span>#</span><span>Candidate</span><span>Score</span><span>Fit bar</span><span class="rec-cell">Result</span>
+      </div>`;
+
+    results.forEach((r, i) => {
+      const c = colorClass(r.score);
+      html += `
+      <div class="rank-row" onclick="showDetail(${i})">
+        <div class="rank-num ${rankClass(i)}">${i + 1}</div>
+        <div>
+          <div class="cand-name">${r.name}</div>
+          <div class="cand-sum">${r.summary || ''}</div>
+        </div>
+        <div class="score-pill" style="color:${c.text}">${r.score}</div>
+        <div>
+          <div class="score-bar-wrap">
+            <div class="score-bar-fill" style="width:${r.score}%;background:${c.bar}"></div>
+          </div>
+          <div style="font-size:10px;color:#9a9a92;margin-top:2px">${r.score}/100</div>
+        </div>
+        <div class="rec-cell">
+          <span class="rec-badge" style="${recStyle(r.recommendation)}">${r.recommendation}</span>
+        </div>
+      </div>`;
+    });
+
+    html += `</div>`;
+
+    // Detail cards
+    results.forEach((r, i) => {
+      const c = colorClass(r.score);
+      html += `
+      <div class="detail-card" id="detail-${i}">
+        <div class="detail-top">
+          <div>
+            <div class="detail-name">${r.name}</div>
+            <div class="detail-sum">Rank #${i + 1} · ${r.summary || ''}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="big-score" style="color:${c.text}">${r.score}</div>
+            <div class="score-sub">/ 100 overall</div>
+            <span class="rec-badge" style="${recStyle(r.recommendation)};display:inline-block;margin-top:4px">${r.recommendation}</span>
+          </div>
+        </div>
+
+        <div class="dims">
+          <div class="dim-box">
+            <div class="dim-val" style="color:${colorClass(r.skills_score).text}">${r.skills_score}</div>
+            <div class="dim-lbl">Skills match</div>
+          </div>
+          <div class="dim-box">
+            <div class="dim-val" style="color:${colorClass(r.experience_score).text}">${r.experience_score}</div>
+            <div class="dim-lbl">Experience</div>
+          </div>
+          <div class="dim-box">
+            <div class="dim-val" style="color:${colorClass(r.culture_fit_score).text}">${r.culture_fit_score}</div>
+            <div class="dim-lbl">Culture fit</div>
+          </div>
+        </div>
+
+        <div class="two-col-detail">
+          <div class="detail-box">
+            <div class="detail-box-title strength-title">✓ Key Strengths</div>
+            ${(r.strengths || []).map(s => `<div class="detail-item"><span class="detail-dot" style="color:#16a34a">+</span>${s}</div>`).join('')}
+          </div>
+          <div class="detail-box">
+            <div class="detail-box-title gap-title">✕ Key Gaps</div>
+            ${(r.gaps || []).map(g => `<div class="detail-item"><span class="detail-dot" style="color:#dc2626">−</span>${g}</div>`).join('')}
+          </div>
+        </div>
+
+        <div style="text-align:right">
+          <button onclick="closeDetail(${i})" style="font-size:12px;color:#9a9a92;background:none;border:none;cursor:pointer">↑ Close detail</button>
+        </div>
+      </div>`;
+    });
+
+    return html;
+  }
+
+  function showDetail(i) {
+    document.querySelectorAll('.detail-card').forEach(d => d.classList.remove('active'));
+    const el = document.getElementById(`detail-${i}`);
+    if (el) {
+      el.classList.add('active');
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  function closeDetail(i) {
+    const el = document.getElementById(`detail-${i}`);
+    if (el) el.classList.remove('active');
+  }
+
+  // Load defaults
+  document.getElementById('jd').value = DEFAULT_JD;
+  SAMPLE_CANDIDATES.forEach(c => addResume(c.name, c.text));
+</script>
+</body>
+</html>
